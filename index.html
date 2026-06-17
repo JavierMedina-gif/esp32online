@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html class="light" lang="es">
+
+<head>
+
+<meta charset="utf-8"/>
+
+<meta
+content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+name="viewport"
+/>
+
+<title>ESP32 Nexus Dashboard</title>
+
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/>
+
+<link
+href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+rel="stylesheet"
+/>
+
+<link
+href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+rel="stylesheet"
+/>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+
+body {
+
+    font-family: 'Plus Jakarta Sans', sans-serif;
+
+    background: #fdf8fd;
+
+    overflow-x: hidden;
+}
+
+.material-symbols-outlined {
+
+    font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
+}
+
+.bottom-sheet {
+
+    transition: transform 0.3s ease;
+
+    transform: translateY(100%);
+}
+
+.bottom-sheet.open {
+
+    transform: translateY(0);
+}
+
+.overlay {
+
+    opacity: 0;
+
+    pointer-events: none;
+
+    transition: opacity 0.3s ease;
+}
+
+.overlay.open {
+
+    opacity: 1;
+
+    pointer-events: auto;
+}
+
+#ledToggle {
+
+    transition: all 0.2s ease;
+}
+
+#ledToggle.is-active {
+
+    transform: scale(0.96);
+
+    background: #2e007d;
+}
+
+</style>
+
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+<!-- HEADER -->
+
+<header class="fixed top-0 w-full h-16 bg-white shadow-sm flex items-center justify-between px-5 z-50">
+
+<div class="flex items-center gap-3">
+
+<span class="material-symbols-outlined text-purple-700">
+settings_remote
+</span>
+
+<h1 class="font-bold text-2xl text-purple-700">
+ESP32 Nexus
+</h1>
+
+</div>
+
+<span class="material-symbols-outlined text-purple-700">
+bluetooth
+</span>
+
+</header>
+
+<!-- MAIN -->
+
+<main class="flex-grow pt-24 flex flex-col items-center px-5">
+
+<!-- BOTON VINCULAR -->
+
+<div class="w-full flex justify-center mb-6">
+
+<div
+id="linkDeviceBtn"
+onclick="toggleBottomSheet()"
+class="flex items-center justify-center gap-3 p-4 bg-purple-100 border-2 border-dashed border-purple-700 rounded-2xl w-full max-w-xs cursor-pointer active:scale-95 transition-all"
+>
+
+<span class="material-symbols-outlined text-purple-700">
+add_circle
+</span>
+
+<span class="font-bold uppercase tracking-widest text-purple-700 text-sm">
+Vincular dispositivo
+</span>
+
+</div>
+
+<!-- CARD CONECTADO -->
+
+<div
+id="connectedCard"
+class="hidden items-center gap-4 p-4 bg-purple-100 border-2 border-purple-700 rounded-2xl w-full max-w-xs"
+>
+
+<div class="w-12 h-12 bg-purple-700 rounded-full flex items-center justify-center">
+
+<span class="material-symbols-outlined text-white">
+bluetooth_connected
+</span>
+
+</div>
+
+<div class="flex flex-col">
+
+<span class="text-xs uppercase tracking-widest text-purple-700">
+Dispositivo conectado
+</span>
+
+<h4 id="connectedName" class="font-bold text-lg">
+ESP32
+</h4>
+
+<span class="text-sm text-purple-700">
+Conectado
+</span>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- BOTON LED -->
+
+<button
+id="ledToggle"
+onclick="handleLEDClick()"
+class="w-64 h-64 rounded-full bg-purple-700 shadow-2xl flex flex-col items-center justify-center active:scale-95"
+>
+
+<span class="material-symbols-outlined text-white text-6xl mb-2">
+power_settings_new
+</span>
+
+<span
+id="ledBtnLabel"
+class="text-white font-bold tracking-widest"
+>
+ENCENDER LED
+</span>
+
+</button>
+
+<!-- ESTADO -->
+
+<div class="mt-8 px-8 py-4 bg-white rounded-2xl border flex items-center gap-4">
+
+<div class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
+
+<span
+id="statusIcon"
+class="material-symbols-outlined"
+>
+lightbulb
+</span>
+
+</div>
+
+<div class="flex flex-col">
+
+<span class="text-xs uppercase tracking-widest text-gray-500">
+Estado del LED
+</span>
+
+<span
+id="statusLabel"
+class="text-xl font-bold"
+>
+APAGADO
+</span>
+
+</div>
+
+</div>
+
+</main>
+
+<!-- OVERLAY -->
+
+<div
+id="sheetOverlay"
+onclick="toggleBottomSheet()"
+class="overlay fixed inset-0 bg-black/40 z-40"
+></div>
+
+<!-- BOTTOM SHEET -->
+
+<div
+id="bottomSheet"
+class="bottom-sheet fixed bottom-0 left-0 right-0 bg-white rounded-t-[32px] z-50 p-5"
+>
+
+<div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-6"></div>
+
+<h2 class="text-3xl font-bold text-purple-700 mb-2">
+Vincular Dispositivo
+</h2>
+
+<p class="text-gray-500 mb-6">
+Buscar ESP32 vía Bluetooth
+</p>
+
+<button
+onclick="connectBluetooth()"
+class="w-full p-4 rounded-2xl bg-purple-100 border-2 border-purple-700 flex items-center gap-4 active:scale-[0.98]"
+>
+
+<div class="w-12 h-12 bg-purple-700 rounded-full flex items-center justify-center">
+
+<span class="material-symbols-outlined text-white">
+bluetooth
+</span>
+
+</div>
+
+<div class="text-left">
+
+<h4 class="font-bold text-purple-700">
+Buscar dispositivos
+</h4>
+
+<p class="text-sm text-purple-500">
+Abrir selector Bluetooth
+</p>
+
+</div>
+
+</button>
+
+<button
+onclick="toggleBottomSheet()"
+class="w-full py-4 bg-gray-200 rounded-full font-bold uppercase mt-6"
+>
+Cancelar
+</button>
+
+</div>
+
+<!-- SCRIPT -->
+
+<script>
+
+let localBtnActive = false;
+
+let bluetoothDevice = null;
+
+let gattServer = null;
+
+let bleService = null;
+
+let bleCharacteristic = null;
+
+// UUIDS
+
+const SERVICE_UUID =
+'12345678-1234-1234-1234-123456789abc';
+
+const CHARACTERISTIC_UUID =
+'abcd1234-5678-90ab-cdef-123456789abc';
+
+// ============================
+// BOTTOM SHEET
+// ============================
+
+function toggleBottomSheet() {
+
+    document.getElementById('bottomSheet')
+    .classList.toggle('open');
+
+    document.getElementById('sheetOverlay')
+    .classList.toggle('open');
+}
+
+// ============================
+// CONECTAR BLE
+// ============================
+
+async function connectBluetooth() {
+
+    try {
+
+        if (!navigator.bluetooth) {
+
+            alert("Bluetooth Web no soportado");
+
+            return;
+        }
+
+        bluetoothDevice =
+        await navigator.bluetooth.requestDevice({
+
+            filters: [
+                { name: 'ESP32-NEXUS' }
+            ],
+
+            optionalServices: [
+                SERVICE_UUID
+            ]
+        });
+
+        bluetoothDevice.addEventListener(
+            'gattserverdisconnected',
+            onDisconnected
+        );
+
+        gattServer =
+        await bluetoothDevice.gatt.connect();
+
+        bleService =
+        await gattServer.getPrimaryService(
+            SERVICE_UUID
+        );
+
+        bleCharacteristic =
+        await bleService.getCharacteristic(
+            CHARACTERISTIC_UUID
+        );
+
+        // UI
+
+        document.getElementById('linkDeviceBtn')
+        .classList.add('hidden');
+
+        const connectedCard =
+        document.getElementById('connectedCard');
+
+        connectedCard.classList.remove('hidden');
+
+        connectedCard.classList.add('flex');
+
+        document.getElementById('connectedName')
+        .textContent =
+        bluetoothDevice.name || "ESP32";
+
+        toggleBottomSheet();
+
+        navigator.vibrate?.([100, 50, 100]);
+
+        console.log("BLE conectado");
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("Error conectando Bluetooth");
+    }
+}
+
+// ============================
+// DESCONECTADO
+// ============================
+
+function onDisconnected() {
+
+    alert("ESP32 desconectado");
+
+    document.getElementById('connectedCard')
+    .classList.add('hidden');
+
+    document.getElementById('linkDeviceBtn')
+    .classList.remove('hidden');
+}
+
+// ============================
+// ENVIAR COMANDOS
+// ============================
+
+async function sendCommand(command) {
+
+    if (!bleCharacteristic) {
+
+        alert("ESP32 no conectado");
+
+        return;
+    }
+
+    try {
+
+        const encoder = new TextEncoder();
+
+        await bleCharacteristic.writeValue(
+            encoder.encode(command)
+        );
+
+        console.log("Enviado:", command);
+
+    } catch (error) {
+
+        console.error(error);
+    }
+}
+
+// ============================
+// BOTON LED
+// ============================
+
+async function handleLEDClick() {
+
+    localBtnActive = !localBtnActive;
+
+    const btn =
+    document.getElementById('ledToggle');
+
+    const label =
+    document.getElementById('ledBtnLabel');
+
+    const status =
+    document.getElementById('statusLabel');
+
+    if (localBtnActive) {
+
+        btn.classList.add('is-active');
+
+        label.textContent = 'APAGAR LED';
+
+        status.textContent = 'ENCENDIDO';
+
+        await sendCommand("LED_ON");
+
+    } else {
+
+        btn.classList.remove('is-active');
+
+        label.textContent = 'ENCENDER LED';
+
+        status.textContent = 'APAGADO';
+
+        await sendCommand("LED_OFF");
+    }
+
+    navigator.vibrate?.(40);
+}
+
+</script>
+
+</body>
+</html>
